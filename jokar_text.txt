@@ -1,0 +1,1197 @@
+216
+IEEE TRANSACTIONS ON SMART GRID, VOL. 7, NO. 1, JANUARY 2016
+Electricity Theft Detection in AMI Using
+Customers’ Consumption Patterns
+Paria Jokar, Student Member, IEEE, Nasim Arianpoo, Student Member, IEEE,
+and Victor C. M. Leung, Fellow, IEEE
+Abstract—As one of the key components of the smart grid,
+advanced metering infrastructure brings many potential advan-
+tages such as load management and demand response. However,
+computerizing the metering system also introduces numerous new
+vectors for energy theft. In this paper, we present a novel con-
+sumption pattern-based energy theft detector, which leverages the
+predictability property of customers’ normal and malicious con-
+sumption patterns. Using distribution transformer meters, areas
+with a high probability of energy theft are short listed, and
+by monitoring abnormalities in consumption patterns, suspicious
+customers are identiﬁed. Application of appropriate classiﬁca-
+tion and clustering techniques, as well as concurrent use of
+transformer meters and anomaly detectors, make the algorithm
+robust against nonmalicious changes in usage pattern, and pro-
+vide a high and adjustable performance with a low-sampling rate.
+Therefore, the proposed method does not invade customers’ pri-
+vacy. Extensive experiments on a real dataset of 5000 customers
+show a high performance for the proposed method.
+Index
+Terms—Advanced
+metering
+infrastructure
+(AMI),
+energy theft, smart grid.
+I. INTRODUCTION
+E
+NERGY theft has been a major concern in traditional
+power systems worldwide. In the United States (U.S.)
+alone energy theft was reported to cost the utility com-
+panies around $6 B/year [1]. Implementation of advanced
+metering infrastructure (AMI) as one of the key tech-
+nologies in smart grids promises to mitigate the risk of
+energy theft through its monitoring capabilities and the ﬁne-
+grained usage measurements. However, application of digital
+smart meters and addition of a cyber layer to the meter-
+ing system introduce numerous new vectors for energy theft.
+While traditional mechanical meters can only be compro-
+mised through physical tampering, in AMI the metering data
+can be tampered with, both locally and remotely, before
+being sent to the smart meters, inside the smart meters, and
+over the communication links. Penetration tests have already
+revealed
+several
+vulnerabilities
+in
+smart
+meters [2], [3].
+In 2009, an organized energy theft attempt against AMI was
+Manuscript received August 12, 2014; revised February 4, 2015; accepted
+April 6, 2015. Date of publication May 14, 2015; date of current ver-
+sion December 19, 2015. This work was supported by the Natural Sciences
+and Engineering Research Council of Canada under Grant STPGP 396838.
+Paper no. TSG-00811-2014.
+The authors are with the Department of Electrical and Computer
+Engineering, University of British Columbia, Vancouver, BC V6T 1Z4,
+Canada (e-mail: pariaj@ece.ubc.ca).
+Color versions of one or more of the ﬁgures in this paper are available
+online at http://ieeexplore.ieee.org.
+Digital Object Identiﬁer 10.1109/TSG.2015.2425222
+reported by U.S. Federal Bureau of Investigation, which poten-
+tially could cost a utility company up to $400 M annually [4].
+Therefore, an energy theft detection system (ETDS) that can
+efﬁciently detect energy theft attacks against AMI is urgently
+needed.
+Current AMI ETDSs are mainly categorized into three
+groups [5]: 1) state; 2) game theory; and 3) classiﬁcation-
+based. State-based detection schemes [6]–[9] employ speciﬁc
+devices, like wireless sensors and radio-frequency identiﬁca-
+tion tags, to provide a high-detection accuracy, which however,
+come with the price of extra investment required for the
+monitoring system including device cost, system implemen-
+tation cost, software cost and operating/training cost. In game
+theory-based methods [10]–[11], the problem of electricity
+theft detection is formulated as a game between the electricity
+thief and the electric utility. These methods may present a low
+cost and reasonable, though not optimal, solution for reducing
+energy theft. Yet, how to formulate the utility function of all
+players, including thieves, regulators and distributors, as well
+as potential strategies is still a challenging issue. classiﬁcation-
+based approaches [12]–[18] take advantage of the detailed
+energy consumption measurements collected from the AMI.
+Under normal condition customers’ consumption follow cer-
+tain statistical pattern; irregularities in usage pattern can be a
+sign of some malicious activities. Data mining and machine
+learning technologies are used to train a classiﬁer based on
+a sample database, which is then utilized to ﬁnd abnormal
+patterns. Since these techniques take advantage of the readily
+available smart meter data, their costs are moderate. However,
+several shortcomings in existing classiﬁcation-based schemes
+limit their detection rate (DR) and cause a high false positive
+rate (FPR).
+One problem with utilization of machine learning classiﬁers
+in ETDS is data imbalance; i.e., the numbers of normal and
+abnormal samples are not in the same range. Benign samples
+are easily available using historic data. Theft samples, on the
+other hand, rarely or do not exist for a given customer. Besides,
+due to zero-day attacks in many cases examples of attack class
+cannot be obtained from the historic data. Lack of a thor-
+ough dataset of attack samples limits the DR. Furthermore,
+classiﬁcation-based methods are vulnerable to contamination
+attacks, where by granular changes in data and polluting the
+dataset an adversary deceives the learning machine to accept
+a malicious pattern as a normal one.
+Another challenging issue that affects the performance
+of classiﬁcation-based methods is the fact that several
+1949-3053 c⃝2015 IEEE. Personal use is permitted, but republication/redistribution requires IEEE permission.
+See http://www.ieee.org/publications_standards/publications/rights/index.html for more information.
+Authorized licensed use limited to: National Chung Hsing Univ.. Downloaded on April 17,2026 at 07:50:57 UTC from IEEE Xplore.  Restrictions apply. 
+JOKAR et al.: ELECTRICITY THEFT DETECTION IN AMI USING CUSTOMERS’ CONSUMPTION PATTERNS
+217
+nonmalicious factors can alter the consumption pattern. For
+instance, change of residents, change of appliances, seasonal-
+ity, etc. If such factors are not dealt with properly, they will
+result in high FPR. As argued in [19], due to the base-rate fal-
+lacy phenomenon, the false alarm rate is the limiting factor for
+the performance of an intrusion detection system (IDS). This
+is particularly true for ETDSs where false positives are very
+costly. Once an energy theft attack is detected, on-site inspec-
+tion is required for ﬁnal veriﬁcation, which is an expensive
+procedure.
+Finally, most existing classiﬁcation-based methods require
+a high-sampling rate to achieve an acceptable accuracy.
+However, an effective ETDS must not jeopardize customers’
+privacy. As discussed in [20], while there are several tech-
+niques to mitigate privacy concerns such as power mixing and
+data aggregation, the privacy-by-design principle of data min-
+imization is the most effective one. The required sampling
+rate of smart meters, which enables achievement of smart grid
+goals like load management and demand response, is still a
+controversial issue. The higher the sampling rate, the more
+is the risk of revealing customers’ private information. Thus,
+ETDSs that do not rely on a high-data collection frequency
+are preferable.
+In this paper, we present a consumption pattern-based
+energy theft detector (CPBETD) that employs novel tech-
+niques to overcome the problems associated with existing
+classiﬁcation-based ETDSs. In CPBETD, the total consump-
+tion of each neighborhood is measured by transformer meters,
+and is compared with the total amount of usage reported by
+the smart meters. If at this level a nontechnical loss (NTL) is
+detected, customers in the area with abnormal patterns will be
+selected as suspicious users. For each customer, a multiclass
+support vector machine (SVM) is trained using historic data
+of the user as well as a synthetic attack dataset. The classi-
+ﬁer is then used to decide whether a new sample is normal or
+malicious. The main contributions to this paper are as follows.
+1) We design a novel algorithm for detecting energy
+theft attacks against AMI. CPBETD employs trans-
+former meters along with monitoring of abnormalities
+in customers’ consumption patterns to provide a cost-
+effective and high-performance solution for energy theft
+detection. Through application of appropriate cluster-
+ing techniques and transformer meters, unlike existing
+classiﬁcation-based methods, CPBETD is robust against
+contamination attacks and nonmalicious changes in con-
+sumption patterns, and therefore, achieves a higher DR
+and a lower FPR.
+2) We address the problem of imbalanced data and zero-day
+attacks by generating a synthetic attack dataset, bene-
+ﬁting from the fact that theft patterns are predictable.
+Through extensive experiments we show that this sig-
+niﬁcantly improves the DR and enables the detection of
+a wide range of attack types.
+3) We study the effect of sampling rate on detection
+performance, and show that compared to existing meth-
+ods, CPBETD provides a higher performance with a
+lower sampling rate. Hence, it has a smaller effect on
+customers’ privacy.
+4) We argue that the metrics commonly used for ETDS per-
+formance evaluation in the literature are not adequate.
+While DR and in some cases FPR are used for perfor-
+mance evaluation, we discuss that Bayesian detection
+rate (BDR) and associated costs of the ETDS should
+also be considered to justify its application.
+5) We test the performance of CPBETD with real data from
+over 5000 customers. The dataset is publicly available
+and can be used as a benchmark for comparison among
+different energy theft detection methods. The best and
+most recent energy theft detection solutions existing in
+the literature are also tested for comparisons. The results
+prove the effectiveness of our approach.
+The rest of this paper is organized as follows. In Section II,
+we survey the literature related to electricity theft detection
+in AMI. Threat models for electricity theft attacks are provided
+in Section III. Section IV describes the CPBETD algorithm.
+A theoretical analysis of our approach is provided in Section V.
+In Section VI, we evaluate the performance of the algorithm.
+Section VII concludes this paper.
+II. RELATED WORK
+In this section, we review existing ETDSs in the literature,
+which employ consumption data of smart meters to ﬁnd fraud-
+ulent customers. Monitoring of customers’ load proﬁles for
+signs of energy theft in traditional power systems had attracted
+the attention of researchers in the past. In [21], using histori-
+cal consumption data, a data mining method along with SVM
+classiﬁer were used to detect abnormal behaviors. The aver-
+age daily consumptions of customers over a two-year period
+were calculated and the long term trend in energy consump-
+tion was used to detect fraudulent customers. This method
+is only capable of detecting abrupt changes in load proﬁle.
+Besides the detection delay is about two years. In [12], using
+six months usage reports, ﬁve attributes including average con-
+sumption, maximum consumption, standard deviation, sum of
+the inspection remarks, and the average consumption of the
+neighborhood were chosen to create a general pattern of power
+consumption for each customer. k-means based fuzzy cluster-
+ing was performed to group customers with similar proﬁles.
+A fuzzy classiﬁcation was then performed and Euclidean dis-
+tances to the cluster centers were measured. Customers with
+large distances to the cluster centers were considered potential
+fraudsters. Clustering the customers and relying on long-term
+measurements limits the accuracy of this ETDS and causes
+long detection delay. Having more detailed metering informa-
+tion in AMI, CPBETD provides a much better performance
+with a much shorter delay.
+Depuru et al. [13]–[15] have studied the use of AMI data
+in classiﬁcation-based ETDSs. In [13], SVM was used to
+approximate the consumption pattern of customers based on
+96 readings of smart meters in AMI for each day. The classiﬁer
+was trained using historical data of normal and theft samples.
+New samples were classiﬁed based on some rules as well as
+the SVM results. In [14], a neural network model was incor-
+porated to estimate SVM parameters in order to reduce the
+training time of the classiﬁer, and a data encoding method
+Authorized licensed use limited to: National Chung Hsing Univ.. Downloaded on April 17,2026 at 07:50:57 UTC from IEEE Xplore.  Restrictions apply. 
+218
+IEEE TRANSACTIONS ON SMART GRID, VOL. 7, NO. 1, JANUARY 2016
+was proposed to improve the efﬁciency and speed of the
+classiﬁer. Their method, however, is only effective in detect-
+ing energy theft attacks that result in zero usage reports, since
+in one step of the encoding procedure the metering data is
+converted into binary values. Therefore, the proposed classi-
+ﬁcation technique cannot detect a wide range of attack types.
+In [15], an improved encoding technique was proposed and
+both SVM and a rule engine-based algorithm were applied on
+encoded data to improve the classiﬁcation accuracy. Portions
+of the algorithms were parallelized to reduce the detection
+time. Still the algorithm suffers from the common shortcom-
+ings of classiﬁcation-based methods as we described in detail
+in Section I. The database used for performance evaluation
+is not publicly available and the authors did not explain how
+they obtained theft samples for all customers or what percent-
+ages of the training and testing data were theft patterns. On
+the other hand, in this paper we focus on addressing problems
+associated with classiﬁcation-based techniques such as imbal-
+anced data, contamination attacks and dynamic property of
+consumption patterns to improve the detection accuracy. We
+also argue that detection time might not be as crucial as other
+factors like FPR or implementation cost of the ETDS.
+In [16], the problem of class imbalance for energy
+theft detection in traditional power systems was addressed.
+Considering that the number of people who commit fraud is
+much less than the number of honest customers, standard clas-
+siﬁers are overwhelmed by benign samples and tend to ignore
+the minority class. To achieve a higher performance, different
+classiﬁcation techniques, including one-class SVM, optimum
+path forest and C4.5 decision tree, are combined in [16].
+The combined classiﬁer showed 2%–10% improvements over
+individual classiﬁers. The shortcoming of this method is that
+while it imposes a high-computational load, the performance
+improvement is not substantial. We address the problem of
+class imbalance by generating a dataset of malicious samples
+using the benign ones. As our experiments show, this method
+signiﬁcantly improves the classiﬁcation performance.
+In [7], a multisensor energy theft detection framework for
+AMI (AMIDS) was presented. AMIDS collects evidences of
+malicious behavior from three types of information sources:
+1) cyber-side network and host-based IDSs; 2) on-meter
+anti-tampering sensors; and 3) power measurement-based
+anomalous consumption detectors through nonintrusive load
+monitoring (NILM). These types of information were com-
+bined to minimize the FPR. While combining the information
+from different sources is effective in reducing the FPR, the
+algorithms chosen for detecting anomalies have some draw-
+backs. Use of NILM, which requires a high-sampling rate,
+reveals information about types and time of use of appliances
+in customers’ premises. In this paper, we focus on detecting
+energy theft attempts only based on customers’ consumption
+patterns that can also be used as a part of a multisensor frame-
+work like AMIDS. Compared to the NILM-based technique
+CPBETD provides a high performance with a much lower
+sampling rate.
+Salinas et al. [17] introduced a privacy preserving ETDS
+that uses peer-to-peer (P2P) computing. A central meter is
+deployed in each neighborhood to measure the total electricity
+consumption at each time instance, which is assumed to be a
+linear combination of the energy consumption of all customers
+in the area. By solving a linear system of equations suspicious
+users are found. While the proposed method is valuable in that
+it is the only privacy preserving scheme so far, there are several
+limitations in this approach. Although the method is vulnerable
+to inaccuracies in technical loss (TL) calculation, this effect
+has not been studied. Besides, this method is only effective
+for detecting energy theft attacks with constant reduction rates,
+where the real consumption values are multiplied by a constant
+less than one for several consecutive readings. However, there
+are many other energy theft scenarios, such as sending random
+numbers as data. Our approach is capable of detecting more
+diverse attack types. CPBETD also employs central meters but
+in a completely different approach. Here, we use distribution
+transformer meters to short list areas with high probability of
+theft, and to overcome the limitations of classiﬁcation-based
+techniques.
+Mashima and C´ardenas [18] suggested modeling the prob-
+ability distributions of the normal and malicious consump-
+tion patterns, and application of the generalized likelihood
+ratio (GLR) test to detect energy theft attacks. They used auto
+regressive moving average (ARMA) to model customers’ nor-
+mal and malicious consumption distributions. They assumed
+that an attacker would choose a probability distribution that
+decreases the mean value of the real consumption. This,
+however, is not necessarily true with AMI. Considering the
+dynamic pricing in smart grids, by only changing the order of
+meter readings without altering the average, electricity theft is
+possible. Another major issue with ARMA–GLR detector is
+that it is only effective if the normal electricity theft behavior
+and attack patterns can accurately be modeled by an ARMA
+process. Mashima and C´ardenas [18] also studied nonparamet-
+ric algorithms such as exponentially weighted moving average,
+which provide a better precision when the model assumptions
+are inaccurate. They observed a better performance for ARMA
+compared to other models. Our tests show that CPBETD
+signiﬁcantly outperforms the ARMA–GLR detector.
+In our previous work [22], we introduced algorithms for
+detecting fraudulent activities against AMI, based on ﬁnding
+anomalies in consumption patterns. The present work is an
+extension of [22]. While [22] covered different types of mali-
+cious activities, this paper is focused on energy theft and is
+tailored for its unique characteristics. Improvements relative
+to [22] include employment of mechanisms for making the
+algorithm robust against nonmalicious changes, application of
+clustering techniques to enhance the classiﬁcation accuracy,
+studying the effect of sampling rate on performance, employ-
+ment of a real dataset of smart meter readings for performance
+evaluations, and comparison with other existing ETDSs.
+III. THREAT MODEL
+The main objective of an energy theft attack is to pay less
+than the real value for the consumed energy. Energy theft
+attacks against AMI are categorized into three groups [7].
+1) Physical Attacks: Where illegal customers physically
+tamper with their meters to report a lower usage,
+Authorized licensed use limited to: National Chung Hsing Univ.. Downloaded on April 17,2026 at 07:50:57 UTC from IEEE Xplore.  Restrictions apply. 
+JOKAR et al.: ELECTRICITY THEFT DETECTION IN AMI USING CUSTOMERS’ CONSUMPTION PATTERNS
+219
+for instance through application of a strong magnet
+to cause interference, or by reversing or disconnecting
+the meters. Customers might also directly wire high-
+consuming appliances to an external feeder, bypassing
+the meters.
+2) Cyber Attacks: Can be used within the smart meters
+or over the communication link to the utility company.
+Examples include gaining privileged access to the meter
+ﬁrmware, tampering with the meter storage, interrupting
+measurements, and intercepting the communication link.
+3) Data Attacks: Target the metering values and are enabled
+through physical and cyber attacks.
+Detailed explanation of attacks in each category is available
+in [7]. CPBETD is designed to detect abnormalities in the con-
+sumption patterns. Considering that the outcome of each attack
+is manipulation of the meter readings, CPBETD is effective
+in detecting all types of attacks presented above.
+IV. CPBETD ALGORITHM
+Among the three key elements of information security,
+i.e., conﬁdentiality, integrity and availability, energy theft
+attacks target data integrity. The major cost of energy theft
+is ﬁnancial loss to the utility company caused by unpaid
+usage. Therefore, while performance is important, the mon-
+etary cost introduced by the detection mechanism must be
+minimized. For the task of theft detection, false positives can
+be very expensive, since once a suspected fraudulent cus-
+tomer is detected, on-site inspection is required. On the other
+hand, factors such as detection delay might not be as criti-
+cal, since the attacks barely introduce immediate damage and
+once an attack is detected the associated ﬁnancial loss can be
+compensated through appropriate ﬁnes. In Section V-A, we
+argue that the acceptable FPR depends on factors such as theft
+rate, which diverge over different regions; hence, ETDSs with
+adjustable FPRs are preferable. CPBETD is designed based
+on the mentioned properties, and has two phases, i.e., training
+and application.
+A. Training Phase
+The training phase of CPBETD algorithm is as follows.
+1) The
+algorithm
+is
+trained
+to
+estimate
+the
+TL
+in
+transmission lines within the neighborhood area net-
+work (NAN), ETL. Several mechanisms exist for this
+purpose. As a case in point in [23] a method for pre-
+cise calculation of TL in branches of distribution system
+was proposed. For each branch a speciﬁc circuit is
+assumed. Using the data of consumed energy and cur-
+rents collected by smart or traditional power meters and
+by employing least square regression, the likely resis-
+tances at the lines connecting the consumption points
+to the distribution transformers as well as the nonohmic
+losses are calculated. These parameters are then used to
+predict TLs in future time intervals. By comparing the
+total power loss with the estimated TL, NTL in dis-
+tribution transformer level is calculated. This method
+does not require frequent measurements. Besides, it
+is robust against falsiﬁed data caused by energy theft
+attempts, during the prediction phase. Since the false
+data will only result in a lower estimation of TL which
+increases the gap between the total loss and TL, which
+indicates the NTL. The only limiting factor in the pro-
+posed method is that the data used during the training
+phase must be genuine, otherwise the model will not be
+accurate. There are methods [24]–[26] that mostly rely
+on the physical characteristics of the distribution lines
+rather than customers data to calculate the TL in each
+segment. Yet they are less accurate due to the depen-
+dency of such features on environmental conditions and
+inaccurate knowledge of the circuit elements. While in
+most works a high precision was reported, a thorough
+quantitative evaluation was missing. However, since the
+uncertainties in TL are usually less than the alterations
+in customers consumptions, a higher precision for cal-
+culating TL compared to NTL is expected. The average
+calculation error in [26] was reported to be around 0.5%.
+Design of the TL estimator is outside the scope of this
+paper. We assume that DRTM and FPRTM are the DR
+and FPR of the NTL detector.
+2) The next step is data preprocessing, including operations
+like dimension reduction (the process of reducing the
+number of random variables) and normalization. Each
+data vector in the dataset includes the meter readings of
+a customer over a 24-h period, for instance for n mea-
+surements per hour the data vector has 24 × n elements.
+While there are several methods for dimension reduc-
+tion that minimize the information loss by extracting the
+important features of data, we sum up the in-between
+samples to make the algorithm compatible with differ-
+ent metering rates. That is, rather than applying a feature
+extraction technique that saves the key information of a
+higher dimension data vector while reducing the data
+size, we only add up the samples. This is because we
+assume that the time interval of the data received from
+smart meters is not known.
+3) Once the data is converted into the proper format,
+the k-means algorithm [27] is performed on the benign
+dataset. Several nonmalicious factors can alter the
+consumption pattern, such as seasonality, change of
+appliances, and different usage during weekdays and
+weekends. In order to have a better DR, k-means clus-
+tering with different values of k is performed on the
+data, and each time the silhouette value of the clusters is
+calculated. A peak in the silhouette plot for k = l shows
+that the data is originated from l different distributions.
+Clusters that have few members are eliminated and will
+not be used for training the classiﬁer. This can help to
+prevent pollution of the benign dataset by undetected
+attacks. We use l’ to denote the ﬁnal number of clusters
+after eliminating the small groups.
+4) The next step is preparing a dataset for training the
+classiﬁer. While a dataset of benign samples for each
+customer is easily obtainable using historic data, mali-
+cious samples might not be available, since energy theft
+might never or rarely happen for a given customer. In
+order to address the problem of imbalanced data, one
+solution is the application of single-class classiﬁcation
+Authorized licensed use limited to: National Chung Hsing Univ.. Downloaded on April 17,2026 at 07:50:57 UTC from IEEE Xplore.  Restrictions apply. 
+220
+IEEE TRANSACTIONS ON SMART GRID, VOL. 7, NO. 1, JANUARY 2016
+techniques where the classiﬁer is trained only using
+normal samples. However, as shown in Section VI-A
+for the present application the performance of one-class
+classiﬁer is poor. Another solution is to utilize density
+function approximation methods as in [28]. However,
+such approaches are only effective if the data can accu-
+rately be modeled by the approximation function, which
+in practice might be difﬁcult to attain. Instead, we pro-
+pose to create a dataset of malicious samples using the
+benign samples. The goal of energy theft is to report a
+lower consumption than the true amount used by con-
+sumer, or to shift the high usage to low-tariff periods.
+Thus, it is possible to generate malicious samples using
+the benign ones. Assuming that x = {x1, . . . , xn} is a
+vector of true consumption values for a 24-h period with
+n samples, and x ∈X where X is a random vector with
+P0 distribution, the utility will receive y = {y1, . . . , yn}
+as the meter readings. For honest customers y = x while
+for fraudulent users y = h(x), where y ∈Y and Y is a
+random vector with P1 distribution so that E[Y] ≤E[X].
+Through studying different scenarios for energy theft
+and their effects on measured values, h(.) is extractable.
+For instance h(x) = αx, 0 ≤α < 1 is one possibility.
+Therefore, it is practical to generate malicious samples
+using the benign dataset. Although deﬁning all possi-
+ble functions that result in E[Y] ≤E[X] might not be
+practical, through considering a variety of scenarios and
+taking advantage of generalization property of SVM,
+a thorough dataset of attack samples can be generated.
+5) The next step is training the classiﬁer. Among sev-
+eral existing techniques for regression and classiﬁcation,
+we chose SVM due to its superior performance in
+many applications compared to traditional methods like
+likelihood ratio test and neural networks. Furthermore,
+successful utilization of SVM for problems that deal
+with the similar data type [21] motivates us to use this
+classiﬁer. Here, the classiﬁer has l’+1 classes, l’ for
+benign and one for malicious samples.
+6) SVM parameters can be adjusted to attain different per-
+formance in terms of DR/FPR. However, as shown in
+Section VI, the receiver operating characteristic (ROC)
+of an SVM by itself does not provide a wide range
+for DR/FPR. In order to achieve the appropriate per-
+formance, ﬁrst the required FPR, FPRreq, is calculated
+as described in Section V-A. Let DRSVM and FPRSVM
+denote the best achievable performance by SVM, param-
+eter m is calculated as follows:
+m = −
+log(FPRreq)
+FPRTM × FPRSVM
+(1)
+where m represents the number of times an abnormal
+pattern must be detected before an energy theft alarm
+is raised. This mechanism, however, will also reduce
+the DR
+DR = (DRTM × DRSVM)m ≤DRTM × DRSVM. (2)
+The larger is the value of m, the smaller is the FPR, yet
+it also means a larger detection delay.
+B. Application Phase
+The application phase of CPBETD algorithm is as follows.
+1) For each neighborhood one or more transformer meters
+measure the total electricity provided to the customers
+in the area, ETM(t). This value is compared with the
+total amount of consumption reported by the smart
+meters of the corresponding distribution transformer,
+
+i ESMi(t). NTL is reported if for any time, t, during
+a day, ETM(t) > 
+i ESMi(t) + ETL(t) + ε, where ε is
+the calculation error for TL. The above test is performed
+each time new samples are collected.
+2) Each new sample is preprocessed and converted into the
+proper format consistent with the training set.
+3) SVM is applied to a new sample to determine whether
+it belongs to the benign or attack class.
+4) If step 1 did not detect an anomaly and the new sample
+was classiﬁed as benign by the SVM, the new sample is
+added to the benign dataset and the corresponding attack
+patterns will be generated and added to the attack dataset.
+5) If NTL was detected in step 1 and the classiﬁer recog-
+nized an attack, a suspicious behavior of the smart meter
+is reported. An energy theft is detected when the suspi-
+cious behavior of the smart meter is repeated m times
+over a certain period. During this time new samples are
+stored in a temporary database. Once an energy theft is
+detected, an appropriate action such as on-site inspection
+is exercised. Based on the amount of NTL calculated in
+step 1, higher priority for inspection is assigned to smart
+meters located in areas with larger NTL. If a theft is ver-
+iﬁed, samples in the temporary database are added to
+the attack dataset. Otherwise, they will be added to the
+benign dataset and their corresponding attack patterns to
+the attack dataset.
+6) Another possibility is when step 1 does not detect an
+NTL, but SVM recognizes an anomaly. This condition
+might have three causes. It might be due to SVM mis-
+classiﬁcation, or because of error in NTL calculation in
+step 1. These cases are not expected to happen frequently
+in consecutive days. On the other hand, the condition
+might be because of some alterations in consumption
+habits; for instance due to changes of residents or appli-
+ances, etc., which result in major changes of usage
+pattern. In this case, the condition will persist. Therefore,
+when SVM detects an anomaly while there is no sign of
+NTL in step 1, the new sample is stored in a temporary
+database. If in the following days this condition happens
+frequently, the old dataset will be discarded and a new
+dataset based on the samples in the temporary database
+will be generated. Once the dataset is large enough, the
+classiﬁer is retrained. A credibility factor, cfi, is assigned
+to each smart meter, which is a binary variable initialized
+to one. When a nonmalicious anomaly is detected, as
+described above, cfi is set to zero and when the situation
+is resolved it will be set back to one. When the algo-
+rithm detects an energy theft, smart meters with cfi = 1
+have a higher priority for further action. This step of the
+algorithm makes CPBETD robust against nonmalicious
+changes in consumption pattern.
+Authorized licensed use limited to: National Chung Hsing Univ.. Downloaded on April 17,2026 at 07:50:57 UTC from IEEE Xplore.  Restrictions apply. 
+JOKAR et al.: ELECTRICITY THEFT DETECTION IN AMI USING CUSTOMERS’ CONSUMPTION PATTERNS
+221
+7) If NTL was detected in step 1, but SVM did not rec-
+ognize any anomaly and the condition persists, it shows
+that an attack might be happening, but SVM cannot iden-
+tify it. In this case, the benign dataset of the customers is
+analyzed for sign of data contamination attack, in which
+by gradual changes in data and polluting the dataset
+an adversary deceives the learning machine to accept a
+malicious pattern as a normal one. The long-term trend
+in daily usage of the customer is studied. A descending
+slope in long-term consumption curve can be a sign of
+contamination attack. If analysis of historic data does not
+show a contamination attack, CPBETD raises an alarm
+to indicate that an attack might be happening but the
+algorithm cannot detect it, and the algorithm continues
+its normal operations for new samples. This happens in
+rare scenarios, e.g., when a new load with high consump-
+tion is directly connected to a feeder. This step of the
+algorithm makes CPBETD robust against contamination
+attacks.
+Pseudocodes of the algorithm for the application phase are
+provided in Fig. 1.
+V. THEORETICAL ANALYSIS
+A. Required Performance
+As explained in [29], the revenue of a distribution utility is
+formulated as follows:
+R(e, D) =
+
+i
+T
+
+qi −qi
+u
+
++
+
+i
+ρ
+
+e, qi
+u, D
+
+F
+
+qi
+u
+
+(3)
+where qi is the total consumption of user i, qi
+u is the unbilled
+part of the usage, T is the price of electricity, ρ denotes the
+probability of detecting an electricity theft, e is the effort
+invested in anti-fraud technologies, D is the anomaly detec-
+tion test, and F(.) represents the recovered ﬁnes from the
+detected theft. On the other hand, the associated costs include
+the investments for protecting against theft, (e), and the costs
+of producing enough electricity to meet the demand of all
+customers C(.). Therefore, the total proﬁt of the utility is
+R(e, D) −C
+
+qi
+−(e).
+(4)
+The operational cost of handling D is proportional to the
+effort, e, of the utility to manage false alarms. At the same
+time, increasing e improves the probability of detecting a theft.
+Therefore, the optimal D is the one with maximum ρ subject
+to an upper bound on FPR. The required FPR might vary over
+different regions due to the base-rate fallacy phenomenon. The
+BDR is deﬁned as
+P(I|A) =
+P(I) × DR
+P(I) × DR + P
+¯I
+
+× FPR
+(5)
+where I stands for intrusion and A for alarm. For IDS alarms
+to be reliable, this probability must be high. As (5) suggests,
+BDR not only depends on DR and FPR, but also is affected by
+the probability of occurrence of an intrusion. When this prob-
+ability is low, no matter how big the DR is, the denominator
+will be subjugated by the FPR term. Therefore, in order to
+achieve a reasonable value for BDR, very low FPR is required.
+Fig. 1.
+Pseudocodes of application phase.
+In the case of energy theft P(I) is usually a small value and
+might signiﬁcantly vary in different areas.
+B. Classiﬁcation Method
+In SVM, a model is generated based on training data and
+used to predict the target values of the test data. First, using a
+kernel function, the data vector is mapped to a higher dimen-
+sional space where data classes are more distinguishable. Then
+a separating hyper-plane with maximum margin to the closest
+data points in each class is found. This concept translates into
+a convex quadratic optimization problem formulated in
+min 1
+2∥w∥+ C
+
+i
+ei
+such that yi(wT)φ(xi + b) ≥1 −ei
+φ(xi) = e−γ ∥x∥2
+(6)
+Authorized licensed use limited to: National Chung Hsing Univ.. Downloaded on April 17,2026 at 07:50:57 UTC from IEEE Xplore.  Restrictions apply. 
+222
+IEEE TRANSACTIONS ON SMART GRID, VOL. 7, NO. 1, JANUARY 2016
+where xi is the ith input data, yi is the class label for xi, w is
+the normal vector to the hyper-plane, C is the penalty for the
+error term, ei measures the constraint violation, φ is the kernel
+function, and b determines the offset of the hyper-plane from
+the origin along the normal vector [30].
+C. Clustering Method
+Silhouette plots are applied to determine the number of clus-
+ters within a dataset. Assume that the data have been clustered
+into k clusters and for each sample i, a(i) is the average dis-
+similarity of i with other samples within the same cluster. Also
+b(i) is the least average dissimilarity of i to any other clusters.
+The silhouette value, s(i) is deﬁned as
+s(i) =
+b(i) −a(i)
+max{a(i), b(i)}.
+(7)
+The average of s(i) over all samples within a cluster shows
+how close the samples in the cluster are, and averaging over
+the entire dataset shows how properly the data have been
+clustered. We use this method to determine the number of clus-
+ters in the dataset of each customer. Deﬁning separate classes
+for distinct clusters can help to achieve a higher classiﬁcation
+accuracy.
+VI. EVALUATIONS
+We used the smart energy data from the Irish Smart
+Energy Trial [31] in our tests. The dataset was released
+by Electric Ireland and Sustainable Energy Authority of
+Ireland (SEAI) in January 2012. It includes half hourly elec-
+tricity usage reports of over 5000 Irish homes and businesses
+during 2009 and 2010. Customers who participated in the trial
+had a smart meter installed in their homes and agreed to take
+part in the research. Therefore, it is a reasonable assumption
+that all samples belong to honest users. The large number and
+variety of customers, long period of measurements and avail-
+ability to the public make this dataset an excellent source for
+research in the area of analysis of smart meters data. For each
+customer there is a ﬁle containing half hourly metering reports
+for a 535 day period. We reduced the sampling rate to one per
+hour and for each customer divided the ﬁle into a dataset of
+535 vectors, each with 24 components. Then based on the
+dataset of benign samples, for each sample x = {x1, . . . , x24},
+we generated six types of malicious samples as follows
+for t = 1, . . . , 24:
+1) h1(xt) = αxt, α = random(0.1, 0.8);
+2) h2(xt) = βtxt
+βt =
+0 start −time < t < end −time
+1 else
+start-time = random(0, 23-minOffTime)
+duration = random(minOffTime, 24)
+end-time = start-time + duration
+here minOffTime = 4;
+3) h3(xt) = γtxt, γt = random (0.1, 0.8);
+4) h4(xt) = γt mean(x), γt = random (0.1, 0.8);
+5) h5(xt) = mean(x);
+6) h6(xt) = x24−t.
+Fig. 2.
+Example of the daily consumption.
+Fig. 3.
+Example of attack patterns.
+In the above, h1(.) multiplies all the samples by the same
+randomly chosen value. Using h2(.) the smart meter does not
+send its measurements or sends zero for a random duration.
+h3(.) multiplies each meter reading by a different random
+number. h4(.) and h5(.) orderly report a factor and the exact
+value of the average of readings over the day. h6(.) reverses the
+order of readings. h5(.) and h6(.) represent attacks against load
+control mechanisms in which the price of electricity varies
+over different hours of the day; while the total amount of elec-
+tricity usage stays the same, the usage is reported to happen
+during the low-tariff periods. An example of the daily con-
+sumption of a customer is shown in Fig. 2. Fig. 3 shows the
+corresponding attack patterns. Experiment results in the rest
+of this section are for the anomaly detector part of CPBETD.
+The total DR and FPR of the algorithm are scaled by the
+DRTM and FPRTM.
+A. Experiment 1: One-Class SVM
+In the ﬁrst test we examine the performance of one-class
+SVM, in which the classiﬁer is trained only using normal
+samples. Among 535 samples of the benign dataset we use
+458 samples for training and 77 samples for testing. In each
+seven consecutive days one sample is randomly chosen for
+the testing set and the other six for the training set. Also for
+each attack type, 535 samples are generated. In total, the test-
+ing set includes 3287 samples, scaled in the range [−1, 1].
+We choose radial basis function (RBF) as the SVM kernel,
+and use grid search [30] to ﬁnd the best values for the kernel
+parameter, γ , and the upper bound in the fraction of training
+points, ν. Other SVM parameters are C = 50 and e = 0.1.
+The above procedure is repeated for 5000 customers. For each
+Authorized licensed use limited to: National Chung Hsing Univ.. Downloaded on April 17,2026 at 07:50:57 UTC from IEEE Xplore.  Restrictions apply. 
+JOKAR et al.: ELECTRICITY THEFT DETECTION IN AMI USING CUSTOMERS’ CONSUMPTION PATTERNS
+223
+Fig. 4.
+ROC curves for three customers with the worst, average, and best
+detection performance using one-class SVM.
+Fig. 5.
+Silhouette plots for customers with k = 1 and k = 2.
+customer the best performance is considered the one that pro-
+vides the highest difference (HD) between DR and FPR for
+different combination of γ and ν. The average value of HD
+for 5000 customers is found to be 47%, with the average DR
+and FPR being 76% and 29%, respectively. Fig. 4 shows the
+ROC curve for three customers with best, average and worst
+performances. As the results suggest without the abnormal
+samples in training phase, the classiﬁcation performance is not
+promising.
+B. Experiment 2: Multiclass SVM
+In the second experiment, we train the classiﬁer using both
+benign and malicious samples. After preprocessing we employ
+k-means clustering on the benign dataset and study the sil-
+houette plots to ﬁnd the best value for k. For most customers
+we observe that k = 1 or 2 provides the best result. Then
+we train a multiclass SVM with k + 1 classes. The silhouette
+plots for two customers with k = 1 and k = 2 are shown
+in Fig. 5. Originally, the training set includes 458 benign and
+2748 malicious samples. We use over sampling, in which the
+members of the minority class are replicated, to make the num-
+ber of benign and attack samples equal. This helps to avoid
+the classiﬁer from being biased toward the larger class. We
+use RBF kernel and apply grid search to ﬁnd the appropriate
+values for γ and C; the value of e is 0.1. For this experi-
+ment we observe the average HD of 83% with the average
+DR and FPR being 94% and 11%, respectively. Fig. 6 shows
+the ROC curve of three customers with best, intermediate,
+and worst performances. As we can see, multiclass SVM pro-
+vides a signiﬁcantly better performance compared to the single
+class SVM.
+Fig. 6.
+ROC curves for three customers with the worst, average, and best
+detection performance using multiclass SVM.
+Fig. 7.
+ROC curves for three customers with the worst, average, and best
+detection performance using multiclass SVM with undeﬁned attacks.
+TABLE I
+EXPERIMENT RESULTS
+C. Experiment 3: Multiclass SVM With New Attacks
+The attacker might use a different h(.) than those used to
+train the classiﬁer. To study this effect, in this experiment we
+only train the SVM using h3(.), yet we include all hi(.)s in
+the test set. The SVM parameters are similar to Experiment 2.
+We observe the average performance of HD = 70% with
+DR = 86% and FPR = 16%. Three examples of ROC curves
+are shown in Fig. 7. Though in this experiment we observe a
+lower DR compared to Experiment 2, the performance is still
+signiﬁcantly better than one class SVM. A summary of the
+experiment results is provided in Table I.
+D. Overall Performance of CPBETD Algorithm
+While the exact value for the probability of an energy
+theft is unknown and varies across different areas, we use the
+result of an experiment in [32] to evaluate the performance of
+CPBETD. In 2001, the Arizona public service company con-
+ducted a study to provide an accurate estimate of energy theft
+in its coverage area. The goal of the study was to ﬁnd the
+extent of meter tampering and the resulting ﬁnancial loss with
+95% accuracy. Among 868 000 customers, 550 were randomly
+selected including rural (65%) and urban, residential (88%)
+and industrial users. The results showed the deﬁnite meter tam-
+pering rate of 0.72%. Considering the tampering rate of 0.72%,
+Authorized licensed use limited to: National Chung Hsing Univ.. Downloaded on April 17,2026 at 07:50:57 UTC from IEEE Xplore.  Restrictions apply. 
+224
+IEEE TRANSACTIONS ON SMART GRID, VOL. 7, NO. 1, JANUARY 2016
+Fig. 8.
+Relationship between BDR and FPR.
+TABLE II
+BDR FOR DIFFERENT VALUES OF m
+Fig. 8 shows the relationship between BDR and FPR. As the
+ﬁgure suggests, in order to achieve a 90% BDR even for 100%
+DR, FPR must be around 0.1%. Table II shows the DR, FPR,
+and BDR for different values of m. By increasing m, appropri-
+ate values for FPR and therefore BDR are achievable, while
+DR stays in an acceptable range. Considering the ROC curves
+of the SVM, obtaining such a low FPR for m = 1 is either
+impossible or happens for a very low DR.
+E. Effect of Sampling Rate on Performance
+To study the effect of sampling rate on detection perfor-
+mance, we tested the average performance of 100 customers
+for different metering frequencies. The result is shown in
+Table III. We observe a peak at 12 samples/day, which indi-
+cates that higher sampling rates do not necessarily result in
+a better performance. This can be due to the fact that for
+lower sampling rates, the effect of theft on each sample might
+be more apparent. For instance, when a fraudulent customer
+aims to report 5 kW less usage than his actual consump-
+tion by uniformly dividing this amount over all samples, for
+24 samples the changes in usage pattern is less apparent than
+when 5 kW is spread over 12 samples. Therefore, the attack
+might be more apparent for lower sampling rates. On the
+other hand, for very low-sampling rates the consumption pat-
+tern cannot be modeled accurately. Using the lowest sampling
+rate that provides an acceptable performance is important,
+not only to minimize the required resources, but also to pre-
+serve customers privacy. Greveler et al. [33] showed that
+for 0.5 samples/s, one can ﬁnd as much detailed informa-
+tion as the title of the movie or the TV channel displayed in
+the household. McLaughlin et al. [7], using 0.5 samples/min,
+where able to ﬁnd the type and time of usage of appliances
+inside the household. This information cannot be obtained pre-
+cisely using 1 sample/h. For 1 sample/day, one cannot ﬁnd
+detailed information about consumption habits of a user, still
+it is possible to conclude whether or not the customers are
+at home. This information can be used for example for the
+TABLE III
+EFFECT OF SAMPLING RATE ON DETECTION PERFORMANCE
+purpose of committing burglary. On the other hand, the util-
+ity requires metering data for demand response management.
+In [11], a game theory approach is proposed to formulate the
+privacy-preserving demand-response problem as the task of
+ﬁnding the maximum allowable sampling rate that keeps the
+demand lower than a predeﬁned maximum value. We cannot
+say there is a speciﬁc point at which the users’ measurement
+is or is not private anymore. However, the lower the sampling
+rate the less information can be extracted from the measured
+data. So the sampling rate that allows the utility to achieve
+its goals regarding demand response, etc. can be found and
+the utilities can be forced by law to not collect metering data
+with higher than the required frequency. One advantage of
+CPBETD is that it can provide a good performance even for
+the sampling rate as low as 4 samples/day.
+F. Discussion and Comparison
+Customers’ normal consumption pattern may vary due to
+several nonmalicious factors. These changes can be temporary,
+periodic, or permanent and potentially can cause false posi-
+tives. CPBETD uses mechanisms to handle these situations.
+Short-term changes are the result of some unusual behaviors,
+for instance having a big party, which do not last for more than
+one or few days. Application of distribution transformer meters
+help to reduce false alarms due to short-term changes since
+a suspicious behavior is reported only when both distribution
+transformer meters and SVM detect an anomaly. Therefore, if
+a customer has a benign unusual behavior while NTL is not
+detected in distribution transformer level, false positive will
+not be generated; unless another customer within the neighbor-
+hood area is committing fraud at the same time which results in
+detection of NTL in the distribution transformer. In this case,
+the customer is considered suspicious. To handle this situation
+we suggested calculation of the required FPR and adjustment
+of parameter m so that theft will only be reported when a
+suspicious behavior is repeated several times. Moreover, cus-
+tomers might have dissimilar usage habits over different days
+of week (weekday–weekend) or seasons. Using k-means clus-
+tering enables the algorithm to separate distinct distributions
+in data, and separate classiﬁers can be trained accordingly. If
+a time dependency is observed for clusters, the corresponding
+classiﬁers are labeled, and based on the time of new sam-
+ples they are classiﬁed using the appropriate classiﬁer. Finally,
+permanent changes can happen due to change of residents,
+appliances, etc. As explained in step 6 of the application phase,
+CPBETD can identify these changes and avoid generating false
+positives.
+Authorized licensed use limited to: National Chung Hsing Univ.. Downloaded on April 17,2026 at 07:50:57 UTC from IEEE Xplore.  Restrictions apply. 
+JOKAR et al.: ELECTRICITY THEFT DETECTION IN AMI USING CUSTOMERS’ CONSUMPTION PATTERNS
+225
+TABLE IV
+COMPARISON AMONG ENERGY THEFT DETECTION METHODS
+It is also possible that the dataset that is initially used to
+train the algorithm contains theft samples. One solution is
+harder supervision during the data collection period. Using
+the NAN NTL detector, areas suspicious to energy theft can
+be short listed and customers in the area can be considered
+for on-site inspection. During this phase application of TL
+calculation methods that do not rely on customers data is
+recommended.
+One limitation of machine learning methods for anomaly
+detection in the security domain is vulnerability to contamina-
+tion attacks. Concurrent use of NAN NTL detector along with
+the customers’ anomaly detector in CPBETD helps to mitigate
+this concern. When an NTL is detected in NAN, while there
+is no sign of anomaly in customers’ usage, the trend in daily
+usage of customers can be monitored. A descending slope in
+long-term consumption curve can be an indication of a con-
+tamination attack. CPBETD is capable of detecting a variety
+of attack types. The only energy theft scenario that cannot be
+detected is when a customer employs a new appliance and
+directly connects it to an outside feeder. Since there is no sign
+of this appliance in the historic dataset, the anomaly will not
+be detected.
+Table IV shows a comparison among the proposed algo-
+rithm and the most recent and best ETDSs existing in the
+literature. We implemented the ARMA–GLR detector pro-
+posed in [18], and tested its performance using the SEAI
+dataset. The results are provided in Table IV. The NILM-based
+technique in AMIDS [7] requires around 0.5 samples/min to
+function properly, and thus the 2 samples/h sampling rate in
+the SEAI dataset is inadequate to measure its performance.
+We also implemented the lower upper decomposition algo-
+rithm in [17], which is based on P2P computing. While the
+algorithm is effective in detecting type 1 attacks, it performed
+poorly for other attack types.
+VII. CONCLUSION
+In this paper, we have introduced CPBETD, a new algo-
+rithm for detecting energy theft in AMI. CPBETD relies on
+the predictability of customers’ normal and malicious usage
+patterns. Along with application of SVM anomaly detector,
+the algorithm uses silhouette plots to identify the different dis-
+tributions in the dataset, and relies on distribution transformer
+meters to detect NTL at the transformer level. We have shown
+that these features provide a high performance and make the
+algorithm robust against nonmalicious changes in consumption
+pattern as well as data contamination attacks. In practice, the
+required performance for an ETDS may vary across different
+regions. We have shown that by introducing some delay to
+the detection algorithm, an adjustable performance to match
+different objectives is achievable. Using extensive experiments
+on a real dataset of 5000 customers, we have shown that the
+proposed algorithm provides a high-performance even with a
+low-sampling rate, which helps to preserve customers’ privacy.
+REFERENCES
+[1] P. McDaniel and S. McLaughlin, “Security and privacy challenges in the
+smart grid,” IEEE Sec. Privacy, vol. 7, no. 3, pp. 75–77, May/Jun. 2009.
+[2] J. Wright. (2010). Smart Meters Have Security Holes. [Online].
+Available: http://www.msnbc.com/id/36055667
+[3] IOActive’s Mike Davis to Unveil Smart Grid Research at Black Hat USA,
+IOActive Press Release, Seattle, WA, USA, Jul. 2009.
+[4] (2012).
+FBI:
+Smart
+Meter
+Hacks
+Likely
+to
+Spread.
+[Online].
+Available: http:// krebsonsecurity.com /2012/04/fbi-smart-meter-hacks-
+likely-to-spread
+[5] R. Jiang et al., “Energy-theft detection issues for advanced metering
+infrastructure in smart grid,” Tsinghua Sci. Technol., vol. 19, no. 2,
+pp. 105–120, 2014.
+[6] C. H. Lo and N. Ansari, “CONSUMER: A novel hybrid intrusion detec-
+tion system for distribution networks in smart grid,” IEEE Trans. Emerg.
+Topics Comput., vol. 1, no. 1, pp. 33–44, Jun. 2013.
+[7] S. McLaughlin, B. Holbert, A. Fawaz, R. Berthier, and S. Zonouz,
+“A multi-sensor energy theft detection framework for advanced meter-
+ing infrastructures,” IEEE J. Sel. Areas Commun., vol. 31, no. 7,
+pp. 1319–1330, Jul. 2013.
+[8] Z. Xiao, Y. Xiao, and D. H. C. Du, “Non-repudiation in neighborhood
+area networks for smart grid,” IEEE Commun. Mag., vol. 51, no. 1,
+pp. 18–26, Jan. 2013.
+[9] B. Khoo and Y. Cheng, “Using RFID for anti-theft in a Chinese elec-
+trical supply company: A cost-beneﬁt analysis,” in Proc. IEEE Wireless
+Telecommun. Symp., New York, NY, USA, 2011, pp. 1–6.
+[10] S. Amin, G. A. Schwartz, and H. Tembine, “Incentives and security
+in electricity distribution networks,” in Decision and Game Theory for
+Security. Berlin, Germany: Springer-Verlag, 2012, pp. 264–280.
+[11] A. A. Cardenas, S. Amin, G. Schwartz, R. Dong, and S. Sastry, “A game
+theory model for electricity theft detection and privacy-aware control in
+AMI systems,” in Proc. IEEE Allerton Conf. Commun. Control Comput.,
+Monticello, IL, USA, 2012, pp. 1830–1837.
+[12] E. Angelos, O. R. Saavedra, O. A. Cortes, and A. N. de Souza,
+“Detection and identiﬁcation of abnormalities in customer consumptions
+in power distribution systems,” IEEE Trans. Power Del., vol. 26, no. 4,
+pp. 2436–2442, Oct. 2011.
+[13] S. Depuru, L. Wang, and V. Devabhaktuni, “Support vector machine
+based data classiﬁcation for detection of electricity theft,” in Proc. IEEE
+Power Syst. Conf. Expo., Phoenix, AZ, USA, 2011, pp. 1–8.
+[14] S. Depuru, L. Wang, V. Devabhaktuni, and P. Nelapati, “A hybrid neu-
+ral network model and encoding technique for enhanced classiﬁcation
+of energy consumption data,” in Proc. IEEE Power Energy Soc. Gen.
+Meeting, San Diego, CA, USA, 2011, pp. 1–8.
+[15] S. Depuru, L. Wang, V. Devabhaktuni, and R. C. Green, “High perfor-
+mance computing for detection of electricity theft,” Int. J. Elect. Power
+Energy Syst., vol. 47, pp. 21–30, May 2013.
+[16] M. D. Martino, F. Decia, J. Molinelli, and A. Fernández, “Improving
+electric fraud detection using class imbalance strategies,” in Proc.
+ICPRAM, vol. 2. Vilamoura, Portugal, 2012, pp. 135–141.
+[17] S. Salinas, M. Li, and P. Li, “Privacy-preserving energy theft detection in
+smart grids: A P2P computing approach,” IEEE J. Sel. Areas Commun.,
+vol. 31, no. 9, pp. 257–267, Sep. 2013.
+[18] D. Mashima and A. A. Cárdenas, “Evaluating electricity theft detec-
+tors in smart grid networks,” in Research in Attacks, Intrusions, and
+Defenses. Berlin, Germany: Springer-Verlag, 2012, pp. 210–229.
+[19] S. Axelsson, “The base-rate fallacy and the difﬁculty of intrusion
+detection,” ACM Trans. Inf. Syst. Security, vol. 3, no. 3, pp. 186–205,
+2000.
+[20] A. Cavoukian, Privacy by Design: The 7 Foundational Principles, Inf.
+Privacy Comm., Toronto, ON, Canada, 2009.
+Authorized licensed use limited to: National Chung Hsing Univ.. Downloaded on April 17,2026 at 07:50:57 UTC from IEEE Xplore.  Restrictions apply. 
+226
+IEEE TRANSACTIONS ON SMART GRID, VOL. 7, NO. 1, JANUARY 2016
+[21] J. Nagi, K. S. Yap, K. Sieh, S. Ahmed, and M. Mohamad, “Nontechnical
+loss detection for metered customers in power utility using support vec-
+tor machines,” IEEE Trans. Power Del., vol. 25, no. 2, pp. 1162–1171,
+Apr. 2010.
+[22] P. Jokar, N. Arianpoo, and V. C. M. Leung, “Intrusion detection in
+advanced metering infrastructure based on consumption pattern,” in
+Proc. ICC, Budapest, Hungary, 2013, pp. 4472–4476.
+[23] D. N. Nikovski and Z. Wang, “Method for detecting power theft
+in a power distribution system,” U.S. Patent 20 140 236 506 A1,
+Aug. 21, 2014.
+[24] C. D. Oliveira et al., “A new method for the computation of technical
+losses in electrical power distribution systems,” in Proc. 16th IEE Conf.
+Exhibit. Elect. Distrib., Amsterdam, The Netherlands, 2001, pp. 1–6.
+[25] A. Meffe and C. C. B. de Oliveira, “Technical loss calculation by
+distribution system segment with corrections from measurements,” in
+Proc. IET Conf. Exhibit. Elect. Distrib., Prague, Czech Republic, 2009,
+pp. 1–4.
+[26] P. N. Rao and R. Deekshit, “Energy loss estimation in distribution
+feeders,” IEEE Trans. Power Del., vol. 21, no. 3, pp. 1092–1100,
+Jul. 2006.
+[27] J. A. Hartigan and A. W. Manchek, “Algorithm AS 136: A k-means
+clustering algorithm,” Appl. Stat., vol. 28, no. 1, pp. 100–108, 1979.
+[28] K. Hempstalk, E. Frank, and I. H. Witten, “One-class classiﬁcation
+by combining density and class probability estimation,” in Machine
+Learning and Knowledge Discovery in Databases. Berlin, Germany:
+Springer-Verlag, 2008, pp. 505–519.
+[29] A. A. Cárdenas, S. Amin, G. Schwartz, R. Dong, and S. Sastry, “A game
+theory model for electricity theft detection and privacy-aware control in
+AMI systems,” in Proc. IEEE Allerton Conf. Commun. Control Comput.,
+Monticello, IL, USA, 2012, pp. 1830–1837.
+[30] C. J. C. Burges, “A tutorial on support vector machines for pattern
+recognition,” Data Min. Knowl. Disc., vol. 2, no. 2, pp. 121–167, 1998.
+[31] Irish
+Social
+Science
+Data
+Archive.
+[Online].
+Available:
+http://www.ucd.ie/issda/data/commissionforenergyregulationcer/
+[32] J. J. Culwell, Research Study Quantiﬁes Energy Theft Losses, Meter.
+Int., Tokai, South Africa, 2001.
+[33] U. Greveler, B. Justus, and D. Loehr, “Multimedia content identiﬁca-
+tion through smart meter power usage proﬁles,” in Proc. 8th Int. Conf.
+Comput. Privacy Data Protect., Brussels, Belgium, 2012, pp. 1–8.
+Paria Jokar (S’10) received the B.Sc. and M.Sc.
+degrees with distinction in electrical engineer-
+ing from the Iran University of Science and
+Technology, Tehran, Iran. She is currently pursuing
+the Ph.D. degree with the Department of Electrical
+and Computer Engineering, University of British
+Columbia, Vancouver, BC, Canada.
+Her
+current
+research
+interests
+include
+net-
+work security, data networks, and communication
+networks.
+Nasim Arianpoo (S’10) received the B.Sc. degree
+in electrical and computer engineering from the
+University of Tehran, Tehran, Iran, and the M.Sc.
+degree in electrical and computer engineering with
+a focus on wireless communications from the
+University of British Columbia, Vancouver, BC,
+Canada, where she is currently pursuing the Ph.D.
+degree from the Department of Electrical and
+Computer Engineering.
+Her current research interests include computer
+networks, wireless networks, and network coding.
+Victor C. M. Leung (S’75–M’89–SM’97–F’03)
+received the B.A.Sc. (Hons.) and Ph.D. degrees in
+electrical engineering from the University of British
+Columbia (UBC), Vancouver, BC, Canada, in 1977
+and 1981, respectively.
+He attended Graduate School, UBC, on the
+Natural Sciences and Engineering Research Council
+Postgraduate Scholarship. From 1981 to 1987, he
+was a Technical Staff Senior Member and the
+Satellite System Specialist with MPR Teltech Ltd.,
+Burnaby, BC. In 1988, he was a Lecturer with the
+Department of Electronics, Chinese University of Hong Kong, Hong Kong. He
+returned to UBC as a Faculty Member in 1989, and currently he is a Professor
+and the Transportation, Economic, and Land Use System Mobility Research
+Chair in Advanced Telecommunications Engineering with the Department of
+Electrical and Computer Engineering. He has co-authored over 800 technical
+papers in international journals and conference proceedings, 30 book chap-
+ters, and co-edited ten book titles. His current research interests include areas
+wireless networks and mobile systems.
+Dr. Leung was a recipient of the APEBC Gold Medal as the Head
+of the Graduating Class in the Faculty of Applied Science, the IEEE
+Vancouver Section Centennial Award, and the 2012 UBC Killam Research
+Prize. Several of his papers have been selected for Best Paper Awards. He
+is a Registered Professional Engineer in the Province of British Columbia,
+Canada. He was a Distinguished Lecturer of the IEEE Communications
+Society. He has guest-edited several journal special issues, and provided
+leadership to the organizing committees and technical program commit-
+tees of numerous conferences and workshops. He is an Editorial Board
+Member of IEEE WIRELESS COMMUNICATIONS LETTERS, Computer
+Communications, and several other journals, and has previously served
+on
+the
+Editorial
+Boards
+of
+IEEE JOURNAL
+ON SELECTED AREAS
+IN COMMUNICATIONS—WIRELESS COMMUNICATIONS SERIES,
+IEEE
+TRANSACTIONS ON WIRELESS COMMUNICATIONS, IEEE TRANSACTIONS
+ON VEHICULAR TECHNOLOGY, IEEE TRANSACTIONS ON COMPUTERS,
+and the Journal of Communications and Networks. He is a Fellow of the Royal
+Society of Canada, the Engineering Institute of Canada, and the Canadian
+Academy of Engineering.
+Authorized licensed use limited to: National Chung Hsing Univ.. Downloaded on April 17,2026 at 07:50:57 UTC from IEEE Xplore.  Restrictions apply. 
